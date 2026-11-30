@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useState } from "react";
-import type { CSSProperties, ErrorInfo, ReactNode } from "react";
+import type { CSSProperties, ErrorInfo, MouseEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styles from "./AmigaErrorBoundary.module.css";
 
@@ -104,6 +104,13 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
     this.resetWithReason("imperative");
   };
 
+  /** "Press left mouse button to continue": a click on the Guru resets the boundary. */
+  private handleContinue = (event: MouseEvent<HTMLElement>) => {
+    // The component stack stays usable: opening it is not a request to continue.
+    if (event.target instanceof Element && event.target.closest("details")) return;
+    this.resetErrorBoundary();
+  };
+
   private resetWithReason(reason: "imperative" | "keys") {
     if (this.state.error === null && this.state.errorInfo === null) return;
     this.setState({ error: null, errorInfo: null });
@@ -134,6 +141,10 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
       return children ?? null;
     }
 
+    // Only a caught error can be continued from: `show` forces the screen on.
+    const onContinue =
+      caught && !fallbackRender && fallback === undefined ? this.handleContinue : undefined;
+
     let node: ReactNode;
 
     if (fallbackRender) {
@@ -156,12 +167,17 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
           className={className}
           style={style}
           portaled={Boolean(portal)}
+          onContinue={onContinue}
         />
       );
     }
 
     if (portal) {
-      return <PortalWrapper target={portal}>{node}</PortalWrapper>;
+      return (
+        <PortalWrapper target={portal} noBlink={noBlink ?? false} onContinue={onContinue}>
+          {node}
+        </PortalWrapper>
+      );
     }
 
     return node;
@@ -178,6 +194,8 @@ interface DefaultGuruProps {
   className?: string;
   style?: CSSProperties;
   portaled: boolean;
+  /** Set when a click continues; in a portal the whole screen takes the click. */
+  onContinue?: (event: MouseEvent<HTMLElement>) => void;
 }
 
 function DefaultGuru({
@@ -190,13 +208,28 @@ function DefaultGuru({
   className,
   style,
   portaled,
+  onContinue,
 }: DefaultGuruProps) {
   const message = formatGuru ? formatGuru(error) : error.message || error.toString();
-  const classes = [styles.root, noBlink && !portaled ? styles.noBlink : null, className]
+  const clickable = onContinue && !portaled;
+  const classes = [
+    styles.root,
+    noBlink ? styles.noBlink : null,
+    clickable ? styles.continuable : null,
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
-    <div role="alert" aria-live="assertive" className={classes} style={style}>
+    // Keyboard users continue with the button below, whose click bubbles here.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <div
+      role="alert"
+      aria-live="assertive"
+      className={classes}
+      style={style}
+      onClick={clickable ? onContinue : undefined}
+    >
       <p className={styles.title}>{title ?? DEFAULT_TITLE}</p>
       <p className={styles.message}>
         Guru Meditation: <span className={styles.code}>{message}</span>
@@ -209,16 +242,23 @@ function DefaultGuru({
           </pre>
         </details>
       ) : null}
+      {onContinue ? (
+        <button type="button" className={styles.continue}>
+          Continue
+        </button>
+      ) : null}
     </div>
   );
 }
 
 interface PortalWrapperProps {
   target: AmigaPortalTarget;
+  noBlink: boolean;
+  onContinue?: (event: MouseEvent<HTMLElement>) => void;
   children: ReactNode;
 }
 
-function PortalWrapper({ target, children }: PortalWrapperProps) {
+function PortalWrapper({ target, noBlink, onContinue, children }: PortalWrapperProps) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -251,7 +291,21 @@ function PortalWrapper({ target, children }: PortalWrapperProps) {
 
   if (!container) return null;
 
-  return createPortal(<div className={styles.portal}>{children}</div>, container);
+  const classes = [
+    styles.portal,
+    noBlink ? styles.noBlink : null,
+    onContinue ? styles.continuable : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return createPortal(
+    // Keyboard users continue with the Guru's own button, whose click bubbles here.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div className={classes} onClick={onContinue}>
+      {children}
+    </div>,
+    container,
+  );
 }
 
 /**

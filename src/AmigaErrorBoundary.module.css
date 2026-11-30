@@ -27,10 +27,6 @@
   box-sizing: border-box;
 }
 
-.noBlink {
-  animation: none;
-}
-
 .portal {
   position: fixed;
   inset: 0;
@@ -63,6 +59,44 @@
   padding: var(--ragm-padding, 24px);
   max-width: var(--ragm-max-width, 760px);
   width: 100%;
+}
+
+/* After .portal, so `noBlink` stops a portal's blink too. */
+.noBlink {
+  animation: none;
+}
+
+.continuable {
+  cursor: pointer;
+}
+
+/* "Press left mouse button to continue": the mouse clicks anywhere; keyboard
+ * and screen-reader users get this button, visually hidden until focused. */
+.continue {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.continue:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 4px auto 0;
+  padding: 4px 12px;
+  overflow: visible;
+  clip-path: none;
+  border: 1px solid var(--ragm-fg, #ff2222);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .title {

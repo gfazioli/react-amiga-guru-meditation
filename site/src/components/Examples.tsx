@@ -44,7 +44,7 @@ export function Examples() {
           <h2>
             A real boundary, <span className="gradient-text">a real error</span>.
           </h2>
-          <p>Click a trigger to throw a real error inside the boundary. Reset wires through resetKeys.</p>
+          <p>Click a trigger to throw a real error inside the boundary, then click the Guru to continue. Reset wires through resetKeys.</p>
         </div>
 
         <div className="examples-card">
@@ -80,7 +80,11 @@ export function Examples() {
               onError={(err) => {
                 console.warn("[demo] caught:", err.message);
               }}
-              onReset={() => setResets((r) => r + 1)}
+              onReset={({ reason }) => {
+                setResets((r) => r + 1);
+                // A click on the Guru continues: drop the trigger, or the bomb throws again.
+                if (reason === "imperative") setTrigger(null);
+              }}
             >
               {triggerDef ? <Bomb message={triggerDef.message} /> : <HealthyApp />}
             </AmigaErrorBoundary>
