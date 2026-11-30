@@ -1,15 +1,7 @@
 import { useState } from "react";
 import { AmigaErrorBoundary } from "react-amiga-guru-meditation";
+import { TRIGGERS, type TriggerId } from "../data/triggers";
 import "./Examples.css";
-
-const TRIGGERS = [
-  { id: "type", label: "TypeError", message: "Cannot read property 'foo' of undefined" },
-  { id: "range", label: "RangeError", message: "Maximum call stack size exceeded" },
-  { id: "ref", label: "ReferenceError", message: "process is not defined" },
-  { id: "custom", label: "Custom", message: "💥 Something exploded right where you didn't expect it." },
-] as const;
-
-type TriggerId = (typeof TRIGGERS)[number]["id"];
 
 function HealthyApp() {
   return (

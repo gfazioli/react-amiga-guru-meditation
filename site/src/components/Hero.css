@@ -135,3 +135,35 @@
     text-align: left;
   }
 }
+
+/* Create Exception: the Guru it will raise, in the builder's colours (set inline from the config) */
+.hero-cta-guru {
+  --hero-guru-fg: #ff2222;
+  --hero-guru-bg: #000000;
+  border-color: color-mix(in srgb, var(--hero-guru-fg) 40%, var(--color-border-strong));
+}
+
+.hero-cta-guru:hover {
+  border-color: var(--hero-guru-fg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hero-guru-fg) 16%, transparent);
+}
+
+.hero-cta-guru:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hero-cta-guru-icon {
+  flex: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
