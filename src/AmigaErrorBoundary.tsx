@@ -70,6 +70,10 @@ interface State {
 
 const DEFAULT_TITLE = "Software Failure. Press left mouse button to continue.";
 
+function cx(...names: (string | false | null | undefined)[]) {
+  return names.filter(Boolean).join(" ");
+}
+
 function shallowDiff(a: ReadonlyArray<unknown> | undefined, b: ReadonlyArray<unknown> | undefined): boolean {
   if (a === b) return false;
   if (!a || !b) return true;
@@ -129,21 +133,19 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
       title,
       formatGuru,
       showDetails,
-      noBlink,
+      noBlink = false,
       className,
       style,
     } = this.props;
 
-    const errorToShow: Error | null =
-      caught ?? (show ? (forcedError ?? new Error("Software Failure")) : null);
+    const errorToShow: Error | null = caught ?? (show ? (forcedError ?? new Error("Software Failure")) : null);
 
     if (!errorToShow) {
       return children ?? null;
     }
 
     // Only a caught error can be continued from: `show` forces the screen on.
-    const onContinue =
-      caught && !fallbackRender && fallback === undefined ? this.handleContinue : undefined;
+    const onContinue = caught && !fallbackRender && fallback === undefined ? this.handleContinue : undefined;
 
     let node: ReactNode;
 
@@ -163,7 +165,7 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
           title={title}
           formatGuru={formatGuru}
           showDetails={showDetails ?? true}
-          noBlink={noBlink ?? false}
+          noBlink={noBlink}
           className={className}
           style={style}
           portaled={Boolean(portal)}
@@ -174,7 +176,7 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
 
     if (portal) {
       return (
-        <PortalWrapper target={portal} noBlink={noBlink ?? false} onContinue={onContinue}>
+        <PortalWrapper target={portal} noBlink={noBlink} onContinue={onContinue}>
           {node}
         </PortalWrapper>
       );
@@ -212,14 +214,7 @@ function DefaultGuru({
 }: DefaultGuruProps) {
   const message = formatGuru ? formatGuru(error) : error.message || error.toString();
   const clickable = onContinue && !portaled;
-  const classes = [
-    styles.root,
-    noBlink ? styles.noBlink : null,
-    clickable ? styles.continuable : null,
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const classes = cx(styles.root, noBlink && styles.noBlink, clickable && styles.continuable, className);
   return (
     // Keyboard users continue with the button below, whose click bubbles here.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
@@ -291,13 +286,7 @@ function PortalWrapper({ target, noBlink, onContinue, children }: PortalWrapperP
 
   if (!container) return null;
 
-  const classes = [
-    styles.portal,
-    noBlink ? styles.noBlink : null,
-    onContinue ? styles.continuable : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const classes = cx(styles.portal, noBlink && styles.noBlink, onContinue && styles.continuable);
   return createPortal(
     // Keyboard users continue with the Guru's own button, whose click bubbles here.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
