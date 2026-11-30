@@ -89,6 +89,12 @@ The stylesheet must be imported once in your app (root layout, entry file, or wh
 
 A click anywhere on the default screen (the whole screen with `portal`) continues: the boundary resets and `onReset` gets `{ reason: "imperative" }`. Clicks inside the component stack don't count, and keyboard or screen-reader users get a Continue button, hidden until it has focus. A custom `fallback` or `fallbackRender` decides for itself.
 
+`onContinue` is called on every continue, after the reset. It also lets a screen forced on with `show` continue, where there is nothing to reset: a 404 page can send the reader home.
+
+```tsx
+<AmigaErrorBoundary show title="Page not found. Press left mouse button to continue." onContinue={() => navigate("/")} />
+```
+
 ### Custom fallback
 
 ```tsx
@@ -113,6 +119,8 @@ A click anywhere on the default screen (the whole screen with `portal`) continue
 ```
 
 `portal` accepts `boolean | string | HTMLElement` — a string is used as the container element id; an element is used as the portal target directly.
+
+With `portal`, `className` and `style` go on the full-screen element, so CSS variables passed through `style` theme the whole screen, border and blink included.
 
 ### `useAmigaGuru` hook
 
@@ -202,6 +210,7 @@ Or pass them inline via `style`:
 | `fallbackRender` | `(props) => ReactNode` | Render-prop fallback. Receives `{ error, errorInfo, resetErrorBoundary }`. Takes priority over `fallback`. |
 | `onError` | `(err, info) => void` | Called once per caught error. Useful for logging / Sentry / etc. |
 | `onReset` | `({ reason }) => void` | Called when the boundary resets. `reason` is `"imperative"` (`resetErrorBoundary()`, or a click on the default screen) or `"keys"`. |
+| `onContinue` | `() => void` | Called when the reader continues from the default screen (a click, or its Continue button), after the reset. Makes a `show` screen continuable too. |
 | `resetKeys` | `readonly unknown[]` | When any value changes (shallow), the boundary auto-resets. |
 | `show` | `boolean` | Force the error UI to render even without a real error. |
 | `error` | `Error` | A pre-built error to display when `show` is true (or to override the caught one). |
@@ -210,7 +219,7 @@ Or pass them inline via `style`:
 | `formatGuru` | `(error) => ReactNode` | Override the message line. Default: `error.message`. |
 | `showDetails` | `boolean` | Show the collapsible component stack. Default: `true`. |
 | `noBlink` | `boolean` | Disable the blink animation, inline and in a portal. |
-| `className`, `style` | — | Applied to the fallback root element. |
+| `className`, `style` | — | Applied to the screen: the box inline, the full-screen element with `portal`. |
 
 The exported alias `GuruMeditation` is the same component under a shorter, more retro name.
 

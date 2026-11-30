@@ -12,7 +12,15 @@ function Bomb({ message }: { message: string }): never {
 function GuruGlyph() {
   return (
     <svg className="hero-cta-guru-icon" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
-      <rect x="1" y="1" width="18" height="12" fill="var(--hero-guru-bg)" stroke="var(--hero-guru-fg)" strokeWidth="2" />
+      <rect
+        x="1"
+        y="1"
+        width="18"
+        height="12"
+        fill="var(--hero-guru-bg)"
+        stroke="var(--hero-guru-fg)"
+        strokeWidth="2"
+      />
       <path d="M5 5.5h10M7 8.5h6" stroke="var(--hero-guru-fg)" strokeWidth="1.5" />
     </svg>
   );
@@ -76,16 +84,17 @@ export function CreateException() {
         Throws a real error: the Guru Meditation takes over the screen. Click anywhere, or press Escape, to continue.
       </span>
 
-      {/* The takeover's own element, on <body>: the theme's variables go on it, because `style`
-          on the boundary reaches the inner box only, not the full-screen one around it */}
-      {createPortal(<div ref={setHost} style={configToCSSVars(config) as CSSProperties} />, document.body)}
+      {/* The takeover's own element, on <body>: the effect above finds the Continue button in it */}
+      {createPortal(<div ref={setHost} />, document.body)}
 
       <AmigaErrorBoundary
         ref={boundary}
         portal={host ?? false}
+        // With a portal, `style` lands on the full-screen element: the whole screen takes the theme
+        style={configToCSSVars(config) as CSSProperties}
         showDetails={config.showDetails}
         noBlink={config.noBlink}
-        onError={(error) => console.warn("[demo] caught:", error.message)}
+        onError={error => console.warn("[demo] caught:", error.message)}
         // Stop throwing, or the bomb goes off again on the next render
         onReset={() => setMessage(null)}
       >
