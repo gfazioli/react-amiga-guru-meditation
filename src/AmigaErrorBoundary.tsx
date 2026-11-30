@@ -146,7 +146,6 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
       noBlink = false,
       className,
       style,
-      onContinue: onContinueProp,
     } = this.props;
 
     const errorToShow: Error | null = caught ?? (show ? (forcedError ?? new Error("Software Failure")) : null);
@@ -156,8 +155,10 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
     }
 
     // A caught error can be continued from; a forced screen (`show`) only when `onContinue` is set.
-    const continuable = (caught !== null || onContinueProp !== undefined) && !fallbackRender && fallback === undefined;
-    const onContinue = continuable ? this.handleContinue : undefined;
+    const onContinue =
+      (caught !== null || this.props.onContinue !== undefined) && !fallbackRender && fallback === undefined
+        ? this.handleContinue
+        : undefined;
     // With a portal the full-screen element draws the screen, so `className` and `style` go there.
     const portaled = Boolean(portal);
 
