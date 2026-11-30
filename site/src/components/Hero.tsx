@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { AmigaErrorBoundary } from "react-amiga-guru-meditation";
 import { CopyButton } from "./CopyButton";
+import { CreateException } from "./CreateException";
 import { configToCSSVars } from "../hooks/useThemeConfig";
 import { PRESETS } from "../presets";
 import "./Hero.css";
@@ -58,6 +59,7 @@ export function Hero() {
               <span className="hero-cta-prompt">$</span> npm install react-amiga-guru-meditation
             </span>
           </CopyButton>
+          <CreateException />
           <a
             href="https://github.com/gfazioli/react-amiga-guru-meditation"
             className="btn btn-secondary"
