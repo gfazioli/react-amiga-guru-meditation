@@ -111,7 +111,9 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
   /** "Press left mouse button to continue": a click on the Guru resets the boundary. */
   private handleContinue = (event: MouseEvent<HTMLElement>) => {
     // The component stack stays usable: opening it is not a request to continue.
-    if (event.target instanceof Element && event.target.closest("details")) return;
+    // Only our own <details> counts, not one the app wrapped the boundary in.
+    const details = event.target instanceof Element ? event.target.closest("details") : null;
+    if (details && event.currentTarget.contains(details)) return;
     this.resetErrorBoundary();
   };
 

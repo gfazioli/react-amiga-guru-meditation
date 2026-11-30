@@ -105,11 +105,7 @@ describe("AmigaErrorBoundary", () => {
 
   it("resets automatically when `resetKeys` change", () => {
     function App({ k }: { k: number }) {
-      return (
-        <AmigaErrorBoundary resetKeys={[k]}>
-          {k === 0 ? <Boom /> : <SafeChild />}
-        </AmigaErrorBoundary>
-      );
+      return <AmigaErrorBoundary resetKeys={[k]}>{k === 0 ? <Boom /> : <SafeChild />}</AmigaErrorBoundary>;
     }
 
     const { rerender } = render(<App k={0} />);
@@ -170,13 +166,7 @@ describe("AmigaErrorBoundary", () => {
   });
 
   describe("Press left mouse button to continue", () => {
-    function Recoverable({
-      onReset,
-      portal,
-    }: {
-      onReset: (reason: string) => void;
-      portal?: boolean;
-    }) {
+    function Recoverable({ onReset, portal }: { onReset: (reason: string) => void; portal?: boolean }) {
       const [broken, setBroken] = useState(true);
       return (
         <AmigaErrorBoundary
@@ -224,6 +214,21 @@ describe("AmigaErrorBoundary", () => {
       await user.click(screen.getByText("Component stack"));
       expect(screen.getByRole("alert")).toBeInTheDocument();
       expect(onReset).not.toHaveBeenCalled();
+    });
+
+    it("still continues inside an app's own <details>", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(
+        <details open>
+          <summary>panel</summary>
+          <Recoverable onReset={onReset} />
+        </details>,
+      );
+
+      await user.click(screen.getByRole("alert"));
+      expect(screen.getByTestId("safe")).toBeInTheDocument();
+      expect(onReset).toHaveBeenCalledTimes(1);
     });
 
     it("continues on a click anywhere on the portal's screen", async () => {
@@ -301,11 +306,7 @@ describe("AmigaErrorBoundary", () => {
 
     function Trigger() {
       const guru = useAmigaGuru();
-      return (
-        <button onClick={() => guru(new Error("hooked"))}>
-          panic
-        </button>
-      );
+      return <button onClick={() => guru(new Error("hooked"))}>panic</button>;
     }
 
     render(
