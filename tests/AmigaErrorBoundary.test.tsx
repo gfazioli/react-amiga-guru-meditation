@@ -169,6 +169,106 @@ describe("AmigaErrorBoundary", () => {
     expect(container).not.toBeNull();
   });
 
+  describe("Press left mouse button to continue", () => {
+    function Recoverable({
+      onReset,
+      portal,
+    }: {
+      onReset: (reason: string) => void;
+      portal?: boolean;
+    }) {
+      const [broken, setBroken] = useState(true);
+      return (
+        <AmigaErrorBoundary
+          portal={portal}
+          onReset={({ reason }) => {
+            onReset(reason);
+            setBroken(false);
+          }}
+        >
+          {broken ? <Boom /> : <SafeChild />}
+        </AmigaErrorBoundary>
+      );
+    }
+
+    it("continues on a click, as its title says", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(<Recoverable onReset={onReset} />);
+
+      await user.click(screen.getByRole("alert"));
+      expect(screen.getByTestId("safe")).toBeInTheDocument();
+      expect(onReset).toHaveBeenCalledTimes(1);
+      expect(onReset).toHaveBeenCalledWith("imperative");
+    });
+
+    it("continues from the keyboard through the Continue button", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(<Recoverable onReset={onReset} />);
+
+      const button = screen.getByRole("button", { name: "Continue" });
+      await user.tab();
+      await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByTestId("safe")).toBeInTheDocument();
+      expect(onReset).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the component stack usable: opening it does not continue", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(<Recoverable onReset={onReset} />);
+
+      await user.click(screen.getByText("Component stack"));
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(onReset).not.toHaveBeenCalled();
+    });
+
+    it("continues on a click anywhere on the portal's screen", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(<Recoverable onReset={onReset} portal />);
+
+      const screenEl = screen.getByRole("alert").parentElement as HTMLElement;
+      expect(screenEl).toHaveClass("portal");
+      await user.click(screenEl);
+      expect(screen.getByTestId("safe")).toBeInTheDocument();
+      expect(onReset).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers nothing to continue when `show` forces the screen on", () => {
+      render(<AmigaErrorBoundary show />);
+      expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).not.toHaveClass("continuable");
+    });
+
+    it("leaves a custom `fallback` alone", async () => {
+      const user = userEvent.setup();
+      const onReset = vi.fn();
+      render(
+        <AmigaErrorBoundary fallback={<p>custom</p>} onReset={onReset}>
+          <Boom />
+        </AmigaErrorBoundary>,
+      );
+      await user.click(screen.getByText("custom"));
+      expect(screen.getByText("custom")).toBeInTheDocument();
+      expect(onReset).not.toHaveBeenCalled();
+    });
+  });
+
+  it("`noBlink` stops the blink in a portal too", () => {
+    render(
+      <AmigaErrorBoundary portal noBlink>
+        <Boom />
+      </AmigaErrorBoundary>,
+    );
+    const screenEl = screen.getByRole("alert").parentElement as HTMLElement;
+    expect(screenEl).toHaveClass("portal");
+    expect(screenEl).toHaveClass("noBlink");
+  });
+
   it("hides component stack details when `showDetails` is false", () => {
     render(
       <AmigaErrorBoundary showDetails={false}>

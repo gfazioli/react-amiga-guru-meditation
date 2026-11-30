@@ -44,6 +44,7 @@
 - 🪶 **Tiny** — ~2 KB ESM gzipped, tree-shakeable, dual ESM + CJS.
 - ⌨️ **TypeScript-first** — full type declarations included.
 - 🖥️ **Inline or fullscreen** — render inline by default, opt into a portal-mounted Amiga takeover with one prop.
+- 🖱️ **Press left mouse button to continue** — a click on the default screen resets the boundary, as the title says; keyboard users get a Continue button.
 
 ## Install
 
@@ -85,6 +86,8 @@ The stylesheet must be imported once in your app (root layout, entry file, or wh
   <Dashboard />
 </AmigaErrorBoundary>
 ```
+
+A click anywhere on the default screen (the whole screen with `portal`) continues: the boundary resets and `onReset` gets `{ reason: "imperative" }`. Clicks inside the component stack don't count, and keyboard or screen-reader users get a Continue button, hidden until it has focus. A custom `fallback` or `fallbackRender` decides for itself.
 
 ### Custom fallback
 
@@ -198,7 +201,7 @@ Or pass them inline via `style`:
 | `fallback` | `ReactNode` | Static fallback UI rendered on error. |
 | `fallbackRender` | `(props) => ReactNode` | Render-prop fallback. Receives `{ error, errorInfo, resetErrorBoundary }`. Takes priority over `fallback`. |
 | `onError` | `(err, info) => void` | Called once per caught error. Useful for logging / Sentry / etc. |
-| `onReset` | `({ reason }) => void` | Called when the boundary resets. `reason` is `"imperative"` or `"keys"`. |
+| `onReset` | `({ reason }) => void` | Called when the boundary resets. `reason` is `"imperative"` (`resetErrorBoundary()`, or a click on the default screen) or `"keys"`. |
 | `resetKeys` | `readonly unknown[]` | When any value changes (shallow), the boundary auto-resets. |
 | `show` | `boolean` | Force the error UI to render even without a real error. |
 | `error` | `Error` | A pre-built error to display when `show` is true (or to override the caught one). |
@@ -206,7 +209,7 @@ Or pass them inline via `style`:
 | `title` | `ReactNode` | Title text. Default: *"Software Failure. Press left mouse button to continue."* |
 | `formatGuru` | `(error) => ReactNode` | Override the message line. Default: `error.message`. |
 | `showDetails` | `boolean` | Show the collapsible component stack. Default: `true`. |
-| `noBlink` | `boolean` | Disable the blink animation. |
+| `noBlink` | `boolean` | Disable the blink animation, inline and in a portal. |
 | `className`, `style` | — | Applied to the fallback root element. |
 
 The exported alias `GuruMeditation` is the same component under a shorter, more retro name.
