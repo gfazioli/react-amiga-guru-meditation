@@ -26,6 +26,13 @@ export interface AmigaErrorBoundaryProps {
   /** Called when the boundary is reset (imperatively or via resetKeys change). */
   onReset?: (details: { reason: "imperative" | "keys" }) => void;
 
+  /**
+   * Called when the reader continues from the default screen: a click on it, or its Continue
+   * button. A caught error resets first. Setting it lets a `show` screen continue too: it takes
+   * the click and offers the Continue button, though there is nothing to reset.
+   */
+  onContinue?: () => void;
+
   /** When any value in this array changes (shallow equality), the boundary auto-resets. */
   resetKeys?: ReadonlyArray<unknown>;
 
@@ -56,10 +63,10 @@ export interface AmigaErrorBoundaryProps {
   /** Disable the blink animation. Default: false. */
   noBlink?: boolean;
 
-  /** Extra class name applied to the root element. */
+  /** Extra class name for the screen: the box inline, the full-screen element with `portal`. */
   className?: string;
 
-  /** Inline styles applied to the root element. Useful to set CSS variables. */
+  /** Inline styles for the screen, as `className`. Useful to set CSS variables. */
   style?: CSSProperties;
 }
 
@@ -115,6 +122,7 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
     const details = event.target instanceof Element ? event.target.closest("details") : null;
     if (details && event.currentTarget.contains(details)) return;
     this.resetErrorBoundary();
+    this.props.onContinue?.();
   };
 
   private resetWithReason(reason: "imperative" | "keys") {
@@ -138,6 +146,7 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
       noBlink = false,
       className,
       style,
+      onContinue: onContinueProp,
     } = this.props;
 
     const errorToShow: Error | null = caught ?? (show ? (forcedError ?? new Error("Software Failure")) : null);
@@ -146,8 +155,11 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
       return children ?? null;
     }
 
-    // Only a caught error can be continued from: `show` forces the screen on.
-    const onContinue = caught && !fallbackRender && fallback === undefined ? this.handleContinue : undefined;
+    // A caught error can be continued from; a forced screen (`show`) only when `onContinue` is set.
+    const continuable = (caught !== null || onContinueProp !== undefined) && !fallbackRender && fallback === undefined;
+    const onContinue = continuable ? this.handleContinue : undefined;
+    // With a portal the full-screen element draws the screen, so `className` and `style` go there.
+    const portaled = Boolean(portal);
 
     let node: ReactNode;
 
@@ -168,9 +180,9 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
           formatGuru={formatGuru}
           showDetails={showDetails ?? true}
           noBlink={noBlink}
-          className={className}
-          style={style}
-          portaled={Boolean(portal)}
+          className={portaled ? undefined : className}
+          style={portaled ? undefined : style}
+          portaled={portaled}
           onContinue={onContinue}
         />
       );
@@ -178,7 +190,7 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
 
     if (portal) {
       return (
-        <PortalWrapper target={portal} noBlink={noBlink} onContinue={onContinue}>
+        <PortalWrapper target={portal} noBlink={noBlink} className={className} style={style} onContinue={onContinue}>
           {node}
         </PortalWrapper>
       );
@@ -251,11 +263,13 @@ function DefaultGuru({
 interface PortalWrapperProps {
   target: AmigaPortalTarget;
   noBlink: boolean;
+  className?: string;
+  style?: CSSProperties;
   onContinue?: (event: MouseEvent<HTMLElement>) => void;
   children: ReactNode;
 }
 
-function PortalWrapper({ target, noBlink, onContinue, children }: PortalWrapperProps) {
+function PortalWrapper({ target, noBlink, className, style, onContinue, children }: PortalWrapperProps) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -288,11 +302,11 @@ function PortalWrapper({ target, noBlink, onContinue, children }: PortalWrapperP
 
   if (!container) return null;
 
-  const classes = cx(styles.portal, noBlink && styles.noBlink, onContinue && styles.continuable);
+  const classes = cx(styles.portal, noBlink && styles.noBlink, onContinue && styles.continuable, className);
   return createPortal(
     // Keyboard users continue with the Guru's own button, whose click bubbles here.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div className={classes} onClick={onContinue}>
+    <div className={classes} style={style} onClick={onContinue}>
       {children}
     </div>,
     container,

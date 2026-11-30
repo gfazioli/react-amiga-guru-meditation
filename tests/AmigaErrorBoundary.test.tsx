@@ -249,6 +249,80 @@ describe("AmigaErrorBoundary", () => {
       expect(screen.getByRole("alert")).not.toHaveClass("continuable");
     });
 
+    it("lets a `show` screen continue when `onContinue` is set", async () => {
+      const user = userEvent.setup();
+      const onContinue = vi.fn();
+      const onReset = vi.fn();
+      render(<AmigaErrorBoundary show onContinue={onContinue} onReset={onReset} />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveClass("continuable");
+      await user.click(alert);
+      expect(onContinue).toHaveBeenCalledTimes(1);
+      // Nothing was caught, so nothing resets: the forced screen stays
+      expect(onReset).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    it("lets a `show` screen continue from the keyboard", async () => {
+      const user = userEvent.setup();
+      const onContinue = vi.fn();
+      render(<AmigaErrorBoundary show onContinue={onContinue} />);
+
+      await user.tab();
+      expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(onContinue).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets a `show` screen in a portal continue on a click anywhere", async () => {
+      const user = userEvent.setup();
+      const onContinue = vi.fn();
+      render(<AmigaErrorBoundary show portal onContinue={onContinue} />);
+
+      const screenEl = screen.getByRole("alert").parentElement as HTMLElement;
+      expect(screenEl).toHaveClass("portal");
+      await user.click(screenEl);
+      expect(onContinue).toHaveBeenCalledTimes(1);
+    });
+
+    it("resets a caught error, then calls `onContinue`", async () => {
+      const user = userEvent.setup();
+      const calls: string[] = [];
+      function Broken() {
+        const [broken, setBroken] = useState(true);
+        return (
+          <AmigaErrorBoundary
+            onReset={() => {
+              calls.push("reset");
+              setBroken(false);
+            }}
+            onContinue={() => calls.push("continue")}
+          >
+            {broken ? <Boom /> : <SafeChild />}
+          </AmigaErrorBoundary>
+        );
+      }
+      render(<Broken />);
+
+      await user.click(screen.getByRole("alert"));
+      expect(screen.getByTestId("safe")).toBeInTheDocument();
+      expect(calls).toEqual(["reset", "continue"]);
+    });
+
+    it("does not call `onContinue` when the component stack opens", async () => {
+      const user = userEvent.setup();
+      const onContinue = vi.fn();
+      render(
+        <AmigaErrorBoundary onContinue={onContinue}>
+          <Boom />
+        </AmigaErrorBoundary>,
+      );
+
+      await user.click(screen.getByText("Component stack"));
+      expect(onContinue).not.toHaveBeenCalled();
+    });
+
     it("leaves a custom `fallback` alone", async () => {
       const user = userEvent.setup();
       const onReset = vi.fn();
@@ -295,6 +369,26 @@ describe("AmigaErrorBoundary", () => {
     );
     const root = screen.getByRole("alert");
     expect(root.style.getPropertyValue("--ragm-fg")).toBe("#0f0");
+  });
+
+  it("puts `className` and `style` on the full-screen element with `portal`", () => {
+    render(
+      <AmigaErrorBoundary
+        portal
+        className="themed"
+        style={{ ["--ragm-bg" as string]: "#001a06" } as React.CSSProperties}
+      >
+        <Boom />
+      </AmigaErrorBoundary>,
+    );
+    const alert = screen.getByRole("alert");
+    const screenEl = alert.parentElement as HTMLElement;
+    expect(screenEl).toHaveClass("portal");
+    expect(screenEl).toHaveClass("themed");
+    expect(screenEl.style.getPropertyValue("--ragm-bg")).toBe("#001a06");
+    // The box inside inherits the variables; it carries neither itself
+    expect(alert).not.toHaveClass("themed");
+    expect(alert.getAttribute("style")).toBeNull();
   });
 
   it("exports `GuruMeditation` as an alias of `AmigaErrorBoundary`", () => {
