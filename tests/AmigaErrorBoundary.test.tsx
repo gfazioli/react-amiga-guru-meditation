@@ -122,51 +122,46 @@ describe("AmigaErrorBoundary", () => {
       return <div data-testid="dashboard">user {userId}</div>;
     }
 
-    function App({
-      userId,
-      onError,
-      onReset,
-    }: {
-      userId: number;
-      onError: () => void;
-      onReset: (reason: string) => void;
-    }) {
+    const onError = vi.fn();
+    const onReset = vi.fn();
+    beforeEach(() => {
+      onError.mockClear();
+      onReset.mockClear();
+    });
+
+    function App({ userId }: { userId: number }) {
       return (
-        <AmigaErrorBoundary resetKeys={[userId]} onError={onError} onReset={({ reason }) => onReset(reason)}>
+        <AmigaErrorBoundary resetKeys={[userId]} onError={onError} onReset={onReset}>
           <Dashboard userId={userId} />
         </AmigaErrorBoundary>
       );
     }
 
     it("catches the error once and keeps the screen, without resetting", () => {
-      const onError = vi.fn();
-      const onReset = vi.fn();
-      const { rerender } = render(<App userId={1} onError={onError} onReset={onReset} />);
+      const { rerender } = render(<App userId={1} />);
       expect(screen.getByTestId("dashboard")).toBeInTheDocument();
 
-      rerender(<App userId={2} onError={onError} onReset={onReset} />);
+      rerender(<App userId={2} />);
       expect(screen.getByRole("alert")).toHaveTextContent("no dashboard for user 2");
       expect(onError).toHaveBeenCalledTimes(1);
       expect(onReset).not.toHaveBeenCalled();
 
-      rerender(<App userId={3} onError={onError} onReset={onReset} />);
+      rerender(<App userId={3} />);
       expect(screen.getByTestId("dashboard")).toHaveTextContent("user 3");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(onReset).toHaveBeenCalledTimes(1);
-      expect(onReset).toHaveBeenCalledWith("keys");
+      expect(onReset).toHaveBeenCalledWith({ reason: "keys" });
       expect(onError).toHaveBeenCalledTimes(1);
     });
 
     it("resets once and catches once when the next key throws too", () => {
-      const onError = vi.fn();
-      const onReset = vi.fn();
-      const { rerender } = render(<App userId={2} onError={onError} onReset={onReset} />);
+      const { rerender } = render(<App userId={2} />);
       expect(onError).toHaveBeenCalledTimes(1);
 
-      rerender(<App userId={4} onError={onError} onReset={onReset} />);
+      rerender(<App userId={4} />);
       expect(screen.getByRole("alert")).toHaveTextContent("no dashboard for user 4");
       expect(onReset).toHaveBeenCalledTimes(1);
-      expect(onReset).toHaveBeenCalledWith("keys");
+      expect(onReset).toHaveBeenCalledWith({ reason: "keys" });
       expect(onError).toHaveBeenCalledTimes(2);
     });
   });
