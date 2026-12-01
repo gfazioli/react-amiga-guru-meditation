@@ -105,8 +105,14 @@ export class AmigaErrorBoundary extends Component<AmigaErrorBoundaryProps, State
     this.props.onError?.(error, errorInfo);
   }
 
-  override componentDidUpdate(prevProps: AmigaErrorBoundaryProps) {
-    if (this.state.error !== null && shallowDiff(prevProps.resetKeys, this.props.resetKeys)) {
+  override componentDidUpdate(prevProps: AmigaErrorBoundaryProps, prevState: State) {
+    // Only an error already on screen resets: when the new keys are what throws, the commit that
+    // catches the error is the one whose keys changed, and resetting there would throw it again.
+    if (
+      prevState.error !== null &&
+      this.state.error !== null &&
+      shallowDiff(prevProps.resetKeys, this.props.resetKeys)
+    ) {
       this.resetWithReason("keys");
     }
   }
